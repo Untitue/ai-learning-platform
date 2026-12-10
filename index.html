@@ -533,7 +533,7 @@ el("rebuild").onclick=function(){ if(S.data){ S.done={}; renderAnalyze(); render
 el("reset").onclick=function(){
   S={course:"Calculus",problem:"",data:null,conf:{},done:{},busy:false,cool:0};
   el("problem").value=""; el("aBody").hidden=true; el("pBody").hidden=true;
-  el("wait").className="wait"; el("badge").className="badge";
+  el("wait").className="wait"; el("badge").className="badge"; el("cmp").hidden=true; CMPS={baked:null,live:null};
   el("aEmpty").hidden=false; el("pEmpty").hidden=false; el("badge").textContent="";
   el("srcNote").textContent="Two sources on this page: 48 pre-generated cases baked in (instant, offline) and one optional live model you start yourself.";
   chips(); gate();
@@ -556,6 +556,7 @@ chips(); presets(); gate();
 </script>
 </body>
 </html>
+
 
 
 
