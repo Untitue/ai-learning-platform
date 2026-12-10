@@ -74,6 +74,32 @@
   .dots::after{content:"";animation:d 1.2s steps(4,end) infinite}
   @keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 
+  /* ---- compare ---- */
+  .cmp{margin-top:14px;grid-column:1/-1}
+  .cmp .head .num{background:var(--navy)}
+  .cmpgrid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:900px){.cmpgrid{grid-template-columns:1fr 1fr}}
+  .col{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#FBFCFE}
+  .col.baked{border-top:3px solid var(--red)}
+  .col.live{border-top:3px solid var(--cyan)}
+  .col h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--navy);display:flex;align-items:baseline;gap:7px;margin-bottom:9px}
+  .col h3 b{color:var(--red)}.col.live h3 b{color:#1181C8}
+  .col h3 span{margin-left:auto;font-size:10px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--muted)}
+  .col .d{font-size:12.5px;line-height:1.55;background:#fff;border:1px solid #EDF1F6;border-radius:9px;padding:9px 10px}
+  .col .tl{margin-top:9px;display:flex;flex-direction:column;gap:5px}
+  .col .tl i{font-style:normal;font-size:12px;line-height:1.4;display:flex;gap:8px}
+  .col .tl i b{font-weight:700;flex:1 1 auto}
+  .col .tl i s{text-decoration:none;color:var(--blue);font-weight:800;flex:0 0 auto}
+  .col .tl i em{font-style:normal;color:var(--muted);font-size:11px}
+  .col .pl{margin-top:9px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+  .col .pl li{margin:4px 0 0 14px}
+  .col .use{margin-top:10px;width:100%;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px;
+    font-family:inherit;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--navy);cursor:pointer}
+  .col .use:hover{border-color:var(--blue);color:var(--blue)}
+  .col .sk{color:var(--muted);font-size:12px;line-height:1.55}
+  .verdict{margin-top:12px;border:1px solid #C9DDF2;background:var(--tint);border-radius:11px;padding:10px 12px;font-size:12.5px;line-height:1.6;color:var(--navy)}
+  .verdict b{color:var(--red-deep)}
+
   /* ---- analyze ---- */
   .diag{background:var(--warnTint);border:1px solid #EBDCAC;border-radius:11px;padding:11px 12px;font-size:13px;line-height:1.6}
   .diag b{color:var(--red-deep)}
@@ -119,7 +145,7 @@
   <header>
     <div class="bar"><span class="sq"></span>AI &amp; Critical Thinking · Demo</div>
     <div class="brand">AI Learning <em>Platform</em></div>
-    <div class="tag">The method from the poster: question the problem, let the model analyze, then build a plan you can act on — and check it yourself. Two sources: 48 cases pre-generated and baked into this page (instant, no server), or a live call to a free public model that you start yourself.</div>
+    <div class="tag">The method from the poster: question the problem, let the model analyze, then build a plan you can act on — and check it yourself. Two sources you can put side by side: 48 cases pre-generated and baked into this page (instant, no server), and a free public model you start yourself.</div>
   </header>
 
   <div class="flow">
@@ -131,9 +157,24 @@
       <textarea id="problem" placeholder="Write the real problem — e.g. “I follow the lecture but freeze when an exercise does not say which method to use.”"></textarea>
       <div class="presets" id="presets"></div>
       <button class="btn" id="ask" disabled>Ask the model →</button>
-      <button class="btn ghost" id="live" disabled>Or ask a free live model ↗</button>
+      <button class="btn ghost" id="live" disabled>Compare baked vs free live model ⇄</button>
       <div class="wait" id="wait"></div>
       <div class="hint" id="hint">Pick a course and describe the problem first.</div>
+    </section>
+
+    <section class="card cmp" id="cmp" hidden>
+      <div class="head"><div class="num">⇄</div><h2>Compare</h2><small>Same question · two sources</small></div>
+      <div class="cmpgrid">
+        <div class="col baked">
+          <h3><b>Baked</b> source<span>offline · instant · 0 cost</span></h3>
+          <div id="cmpLeft"></div>
+        </div>
+        <div class="col live">
+          <h3><b>Live</b> source<span id="cmpMeta">free model · about 12 s</span></h3>
+          <div id="cmpRight"></div>
+        </div>
+      </div>
+      <div class="verdict" id="verdict"></div>
     </section>
 
     <!-- STEP 2 -->
@@ -207,7 +248,7 @@ function gate(){
   el("ask").disabled=!ok;
   el("live").disabled=!ok || Date.now()<S.cool;
   el("hint").textContent = S.busy ? "Working…"
-    : (S.problem.trim().length>6 ? "Ready. “Ask the model” uses a pre-generated case for “"+S.course+"”; the live button really calls a free model."
+    : (S.problem.trim().length>6 ? "Ready. “Ask the model” uses a pre-generated case for “"+S.course+"”; the compare button puts a real free-model answer next to it."
     : "Describe the problem in at least one sentence.");
 }
 el("problem").addEventListener("input",function(){ S.problem=this.value; gate(); });
@@ -221,7 +262,7 @@ el("ask").onclick=function(){
   el("aBody").hidden=false; el("pBody").hidden=false;
 };
 
-/* ---- optional live mode: a free public model, only called when the visitor presses the button ---- */
+/* ---- compare mode: baked answer instantly, optional free live model beside it ---- */
 var LIVE = { url:"https://text.pollinations.ai/openai", model:"openai-fast", timeout:34000, cool:12 };
 var LIVE_SYS = "You are a strict study diagnostician for first-year university courses. Only handle academic study problems. Output JSON only: no prose, no markdown fences, no commentary.";
 function livePrompt(course, problem){
@@ -250,27 +291,9 @@ function cleanLive(o){
            verify:(o.verify||[]).slice(0,2).map(String),
            practice:(o.practice||[]).slice(0,3).map(String) };
 }
-function liveBadge(course){
-  el("badge").className="badge";
-  el("badge").textContent="Live · free model";
-  el("srcNote").textContent="Generated just now by a free public model (pollinations.ai) for “"+course+"”. No key, no server of ours — treat it as a draft and check it yourself.";
-}
-el("live").onclick=function(){
-  if(S.busy) return;
-  var course=S.course, problem=S.problem.trim();
-  S.busy=true; gate();
-  el("wait").className="wait on";
-  var t0=Date.now();
-  function upd(){
-    el("wait").innerHTML="<b>Live call in progress</b> · "+Math.round((Date.now()-t0)/1000)+"s <span class=\"dots\"></span>"
-      +"<br><span style=\"color:var(--muted)\">A free public model, no key needed. Slower than the baked answers, and it can fail.</span>";
-  }
-  upd();
-  var tick=setInterval(upd,400);
+function fetchLive(course, problem, onOk, onErr){
   var ctl=new AbortController();
   var to=setTimeout(function(){ ctl.abort(); }, LIVE.timeout);
-  function finish(){ clearInterval(tick); clearTimeout(to); S.busy=false; el("wait").className="wait"; }
-
   fetch(LIVE.url,{ method:"POST", headers:{"Content-Type":"application/json"}, signal:ctl.signal,
     body:JSON.stringify({ model:LIVE.model, max_tokens:700,
       messages:[{role:"system",content:LIVE_SYS},{role:"user",content:livePrompt(course,problem)}] }) })
@@ -282,26 +305,124 @@ el("live").onclick=function(){
     if(!o) throw new Error("unstructured reply");
     return o;
   })
-  .then(function(o){
-    finish();
-    S.data=o; S.conf={}; S.done={};
+  .then(function(o){ clearTimeout(to); onOk(o); })
+  .catch(function(e){ clearTimeout(to); onErr(e); });
+}
+
+function colHTML(d, side){
+  var h='<div class="d">'+esc(d.diagnosis)+'</div>';
+  h+='<div class="tl">'+(d.topics||[]).map(function(t){
+    return '<i><b>'+esc(t.name)+'</b><s>'+t.confidence+'/5</s></i>'+(t.why?'<i><em>'+esc(t.why)+'</em></i>':'');
+  }).join("")+'</div>';
+  if((d.practice||[]).length){
+    h+='<ul class="pl">'+d.practice.map(function(p){ return '<li>'+esc(p)+'</li>'; }).join("")+'</ul>';
+  }else{
+    h+='<div class="sk" style="margin-top:9px;color:var(--red-deep)">The model returned no practice set — a real failure mode of free models. Its topics above are still usable.</div>';
+  }
+  h+='<button class="use" data-side="'+side+'">Run the plan on this version →</button>';
+  return h;
+}
+function waitingHTML(){
+  return '<div class="sk">Calling text.pollinations.ai… <b id="cmpTick">0s</b><br>'
+    +'Free public model, no key. It can be slow, and it can fail — that is exactly the point.</div>';
+}
+
+function toks(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(function(x){ return x.length>3; }); }
+function similar(a,b){
+  var A=toks(a), B=toks(b);
+  if(!A.length||!B.length) return false;
+  var n=0; A.forEach(function(x){ if(B.indexOf(x)>=0) n++; });
+  return (2*n/(A.length+B.length)>=0.45) || (n/Math.min(A.length,B.length)>=0.7);
+}
+function wcount(s){ return String(s||"").trim().split(/\s+/).filter(Boolean).length; }
+function verdictHTML(b,l){
+  var used={}, shared=[], onlyB=[], onlyL=[];
+  (b.topics||[]).forEach(function(t){
+    var m=(l.topics||[]).findIndex(function(x,i){ return !used[i] && similar(t.name,x.name); });
+    if(m>=0){ used[m]=1; shared.push(t.name); } else onlyB.push(t.name);
+  });
+  (l.topics||[]).forEach(function(x,i){ if(!used[i]) onlyL.push(x.name); });
+  var txt='<b>'+shared.length+' of 5 topics match.</b> ';
+  if(shared.length>=4){
+    txt+='The two sources agree on where the gap is; they differ only in wording and confidence. ';
+  }else{
+    txt+='They disagree on where the gap is'+(onlyB.length?', baked names '+esc(onlyB.slice(0,3).join(", "))+(onlyB.length>3?", …":''):'')
+       +(onlyL.length?'; live names '+esc(onlyL.slice(0,3).join(", "))+(onlyL.length>3?", …":''):'')+'. That disagreement is the useful part — decide which one matches your actual exam before you trust either. ';
+  }
+  txt+='Baked diagnosis '+wcount(b.diagnosis)+' words, instant, 0 cost. Live diagnosis '+wcount(l.diagnosis)+' words, one free call.';
+  return txt;
+}
+
+var CMPS={ baked:null, live:null };
+el("live").onclick=function(){
+  if(S.busy) return;
+  var course=S.course, problem=S.problem.trim(), t0=Date.now();
+  S.busy=true; gate();
+  el("cmp").hidden=false;
+  CMPS={ baked:null, live:null };
+  el("cmpMeta").textContent="free model · about 12 s";
+
+  var rb=pickAnswer(course, problem);
+  if(rb){
+    CMPS.baked=rb.data;
+    el("cmpLeft").innerHTML=colHTML(rb.data,"baked");
+    S.data=rb.data; S.conf={}; S.done={};
     el("aEmpty").hidden=true; el("pEmpty").hidden=true;
     el("aBody").hidden=false; el("pBody").hidden=false;
-    renderAnalyze(); renderApply(); liveBadge(course);
-    S.cool=Date.now()+LIVE.cool*1000; gate(); setTimeout(gate, LIVE.cool*1000);
-  })
-  .catch(function(e){
-    finish();
-    var r=pickAnswer(course, problem);
-    if(r){ S.data=r.data; S.conf={}; S.done={}; renderAnalyze(); renderApply();
-           el("aEmpty").hidden=true; el("pEmpty").hidden=true;
-           el("aBody").hidden=false; el("pBody").hidden=false; }
-    el("badge").className="badge fb";
-    el("badge").textContent="Live failed · baked fallback";
-    el("srcNote").textContent="The live call did not return a usable answer ("+String(e.message||"error").slice(0,42)+"). The page fell back to a pre-generated case, so the demo still works with no network at all.";
-    S.cool=Date.now()+LIVE.cool*1000; gate(); setTimeout(gate, LIVE.cool*1000);
+    renderAnalyze(); renderApply(); badge(rb);
+    wireUse();
+  }else{
+    el("cmpLeft").innerHTML='<div class="sk">No baked case for this course.</div>';
+  }
+
+  el("cmpRight").innerHTML=waitingHTML();
+  el("verdict").innerHTML='<span style="color:var(--muted)">Comparing two sources for the same question…</span>';
+  var ticker=setInterval(function(){
+    var tk=el("cmpTick"); if(tk) tk.textContent=Math.round((Date.now()-t0)/1000)+"s";
+  },300);
+
+  fetchLive(course, problem, function(o){
+    clearInterval(ticker);
+    S.busy=false; gate(); setTimeout(gate, LIVE.cool*1000); S.cool=Date.now()+LIVE.cool*1000;
+    CMPS.live=o;
+    el("cmpMeta").textContent="free model · "+Math.round((Date.now()-t0)/1000)+" s";
+    el("cmpRight").innerHTML=colHTML(o,"live");
+    el("verdict").innerHTML=CMPS.baked? verdictHTML(CMPS.baked,o)
+      : '<span style="color:var(--muted)">No baked case to compare against.</span>';
+    wireUse();
+  }, function(e){
+    clearInterval(ticker);
+    S.busy=false; gate(); setTimeout(gate, LIVE.cool*1000); S.cool=Date.now()+LIVE.cool*1000;
+    el("cmpMeta").textContent="free model · failed";
+    el("cmpRight").innerHTML='<div class="sk" style="color:var(--red-deep)"><b>Live call failed</b> ('
+      +esc(String(e.message||"error").slice(0,40))+').<br>The baked column on the left still works offline. '
+      +'A public free model is not something you can depend on.</div>';
+    el("verdict").innerHTML=CMPS.baked
+      ? '<b>Only one source answered.</b> The baked answer above still stands; nothing on this page requires the live call.'
+      : '';
   });
 };
+
+function wireUse(){
+  [].forEach.call(el("cmp").querySelectorAll(".use"), function(b){
+    b.onclick=function(){
+      var d = b.dataset.side==="live" ? CMPS.live : CMPS.baked;
+      if(!d) return;
+      S.data=d; S.conf={}; S.done={};
+      el("aEmpty").hidden=true; el("pEmpty").hidden=true;
+      el("aBody").hidden=false; el("pBody").hidden=false;
+      renderAnalyze(); renderApply();
+      if(b.dataset.side==="live"){
+        el("badge").className="badge"; el("badge").textContent="Live · free model";
+        el("srcNote").textContent="Steps 2 and 3 below are now built from the live model’s answer — slower, less predictable, generated seconds ago.";
+      }else{
+        el("badge").className="badge"; el("badge").textContent="Baked · pre-generated";
+        el("srcNote").textContent="Steps 2 and 3 below are built from the pre-generated answer: instant, offline, nothing leaves your browser.";
+      }
+      el("cmp").scrollIntoView({behavior:"smooth",block:"start"});
+    };
+  });
+}
 
 function pickAnswer(course, text){
   var slug=course.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -435,5 +556,8 @@ chips(); presets(); gate();
 </script>
 </body>
 </html>
+
+
+
 
 
