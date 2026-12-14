@@ -129,6 +129,13 @@
   .task .mins{margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap;padding-left:8px}
   .pq{border-left:3px solid var(--cyan);padding:6px 0 6px 10px;font-size:12.5px;line-height:1.5;margin-top:9px}
   .pq small{display:block;color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px;font-weight:700}
+  .review{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .rv-group{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#FBFCFE}
+  .rv-h{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--navy);margin-bottom:6px}
+  .rv-i{font-size:12.5px;line-height:1.5;display:flex;gap:8px;align-items:baseline}
+  .rv-i s{text-decoration:none;color:var(--blue);font-weight:800;flex:0 0 auto}
+  .actrow{display:flex;gap:9px;margin-top:10px}
+  .actrow .btn{margin-top:0;flex:1}
 
   .empty{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:6px}
   footer{margin-top:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:11.5px;color:var(--muted);line-height:1.6}
@@ -202,6 +209,11 @@
         <div class="barwrap"><i id="bar"></i></div>
         <div class="planlist" id="planlist"></div>
         <div id="practice"></div>
+        <div class="review" id="review"></div>
+        <div class="actrow">
+          <button class="btn ghost" id="share" data-i18n="shareBtn"></button>
+          <button class="btn ghost" id="export" data-i18n="exportBtn"></button>
+        </div>
         <button class="btn ghost" id="rebuild" data-i18n="rebuildBtn"></button>
       </div>
     </section>
@@ -226,15 +238,39 @@ var PRESETS = [
  "The worked examples make sense, but the exam questions look nothing like them.",
  "I can solve problems slowly, but I run out of time on the exam.",
  "I study hard every week but my score stays flat.",
- "I memorised the formulas but I cannot tell when to use which."
+ "I memorised the formulas but I cannot tell when to use which.",
+ "I keep repeating the same mistake; I get the correction but make it again later.",
+ "It clicks in class, but I cannot write anything from a blank page.",
+ "Early topics feel okay, but the back half of the course drags me down."
 ];
-var S = { course:"Calculus", problem:"", data:null, conf:{}, done:{}, busy:false, cool:0, ui:{badge:null,note:"srcNote"} };
+var PRESETS_ZH = [
+ "期中还有 10 天，前半程我什么都记不起来。",
+ "课上听得懂，一做题就卡住。",
+ "笔记反复重读，就是记不住。",
+ "我不知道该先复习哪些知识点。",
+ "例题看得懂，但考题跟它完全不像。",
+ "我做题慢，考试总做不完。",
+ "每周都很用功，分数却不动。",
+ "公式背了，但分不清什么时候用哪条。",
+ "同一类错误反复犯；听懂了订正，过后又再错。",
+ "课上听得懂，但对着空白页什么都写不出来。",
+ "前面章节还行，课程后半程把我拖住了。"
+];
+var S = { course:"Calculus", problem:"", data:null, conf:{}, done:{}, verify:{}, busy:false, cool:0, ui:{badge:null,note:"srcNote"} };
+var LS_KEY="aip_state_v1";
+function saveState(){
+  if(!S.data){ try{ localStorage.removeItem(LS_KEY); }catch(e){} return; }
+  try{ localStorage.setItem(LS_KEY, JSON.stringify({course:S.course,problem:S.problem,conf:S.conf,done:S.done,verify:S.verify,data:S.data,ui:S.ui})); }catch(e){}
+}
+function loadState(){
+  try{ var raw=localStorage.getItem(LS_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+}
 
 /* ---------- i18n: UI chrome only; course names and baked answers stay English ---------- */
 var STR = {
 en:{
   bar:"AI & Critical Thinking · Demo",
-  tag:"The method from the poster: question the problem, let the model analyze, then build a plan you can act on — and check it yourself. Two sources you can put side by side: 48 cases pre-generated and baked into this page (instant, no server), and a free public model you start yourself.",
+  tag:"The method from the poster: question the problem, let the model analyze, then build a plan you can act on — and check it yourself. Two sources you can put side by side: 72 cases pre-generated and baked into this page (instant, no server), and a free public model you start yourself.",
   qTitle:"Question", qSub:"Identify", qLabel:"What is actually blocking you?",
   qPh:"Write the real problem — e.g. “I follow the lecture but freeze when an exercise does not say which method to use.”",
   askBtn:"Ask the model →", cmpBtn:"Compare baked vs free live model ⇄", hintIdle:"Pick a course and describe the problem first.",
@@ -245,7 +281,7 @@ en:{
   pTitle:"Apply", pSub:"Act",
   pEmpty:"The plan appears here: a 7-day schedule with spaced repetition and targeted practice — not a list of answers.",
   rebuildBtn:"Rebuild from my own confidence",
-  srcNote:"Two sources on this page: 48 pre-generated cases baked in (instant, offline) and one optional live model you start yourself.",
+  srcNote:"Two sources on this page: 72 pre-generated cases baked in (instant, offline) and one optional live model you start yourself.",
   reset:"Reset",
   busy:"Working…",
   ready:"Ready. “Ask the model” uses a pre-generated case for “{course}”; the compare button puts a real free-model answer next to it.",
@@ -276,6 +312,8 @@ en:{
   noteMatch:"Your wording was matched to the closest pre-generated case (“{label}”). Same answers, labelled honestly.",
   noteGeneric:"No close case found, so this is the general plan for {course}. Everything still comes from the baked model output.",
   diagLabel:"Diagnosis.",
+  reviewTitle:"Weak spots to review", reviewWeak:"Low-confidence topics", reviewVerify:"Self-checks still open",
+  exportBtn:"Print / save plan", shareBtn:"Copy share link", copied:"Link copied to clipboard",
   practiceLabel:"Targeted practice (not answers)", exercise:"Exercise",
   day:"Day {n}", min:"min", tasks:"{n} task(s)", rest:"Rest / buffer",
   kindRebuild:"rebuild", kindRetrieve:"retrieve", kindTimed:"timed",
@@ -283,7 +321,7 @@ en:{
 },
 zh:{
   bar:"AI 与批判性思维 · 演示",
-  tag:"沿用海报方法：先提出问题，让模型分析，再生成你可执行的计划——并由你自己核对。两种来源可并排对照：48 条预生成并内置到本页的案例（即时、无需服务器），以及一个由你自行发起的免费公开模型。",
+  tag:"沿用海报方法：先提出问题，让模型分析，再生成你可执行的计划——并由你自己核对。两种来源可并排对照：72 条预生成并内置到本页的案例（即时、无需服务器），以及一个由你自行发起的免费公开模型。",
   qTitle:"提问", qSub:"定位", qLabel:"当前真正卡住你的是什么？",
   qPh:"写下真实问题，例如：“课上听得懂，但题目没说该用哪种方法时就卡住。”",
   askBtn:"向模型提问 →", cmpBtn:"对照内置案例与免费在线模型 ⇄", hintIdle:"先选一门课程，再描述你的问题。",
@@ -294,7 +332,7 @@ zh:{
   pTitle:"应用", pSub:"行动",
   pEmpty:"计划将在这里生成：含间隔复习与针对性练习的 7 天安排，而不是一份答案清单。",
   rebuildBtn:"按我设定的掌握程度重新生成",
-  srcNote:"本页两种来源：48 条预生成内置案例（即时、离线），以及一个可选的、由你自行发起的在线模型。",
+  srcNote:"本页两种来源：72 条预生成内置案例（即时、离线），以及一个可选的、由你自行发起的在线模型。",
   reset:"重置",
   busy:"处理中…",
   ready:"就绪。“向模型提问”将使用「{course}」的预生成案例；对照按钮会把免费模型的真实回答并排放在旁边。",
@@ -325,6 +363,8 @@ zh:{
   noteMatch:"你的表述已匹配到最接近的预生成案例（“{label}”）。答案一致，标注如实。",
   noteGeneric:"未找到接近案例，因此使用 {course} 的通用计划。内容仍全部来自内置模型输出。",
   diagLabel:"诊断。",
+  reviewTitle:"待复习弱项", reviewWeak:"低掌握度知识点", reviewVerify:"尚未完成的自检",
+  exportBtn:"打印 / 保存计划", shareBtn:"复制分享链接", copied:"链接已复制到剪贴板",
   practiceLabel:"针对性练习（非答案）", exercise:"练习",
   day:"第 {n} 天", min:"分钟", tasks:"{n} 项任务", rest:"休息 / 缓冲",
   kindRebuild:"重做", kindRetrieve:"回忆", kindTimed:"限时",
@@ -336,6 +376,7 @@ function t(k, v){ var s=(STR[lang]&&STR[lang][k])||STR.en[k]||k; if(v){Object.ke
 var KIND = { en:{rebuild:"rebuild",retrieve:"retrieve",timed:"timed"}, zh:{rebuild:"重做",retrieve:"回忆",timed:"限时"} };
 
 function el(i){ return document.getElementById(i); }
+function Z(en,zh){ return (lang==="zh" && zh)?zh:en; }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
 
 function setBadge(badgeKey, noteKey, label){
@@ -354,6 +395,7 @@ function applyLang(){
   el("badge").className="badge"; el("badge").textContent=S.ui.badge?t(S.ui.badge):"";
   el("srcNote").textContent=t(S.ui.note, S.ui.note==="noteMatch"?{label:S.ui.label}:S.ui.note==="noteGeneric"?{course:S.course}:{});
   if(S.data){ renderAnalyze(); renderApply(); }
+  presets();
   gate();
 }
 el("langToggle").onclick=function(){ lang = lang==="zh"?"en":"zh"; localStorage.setItem("aip_lang",lang); applyLang(); };
@@ -367,7 +409,7 @@ function chips(){
   });
 }
 function presets(){
-  el("presets").innerHTML = PRESETS.map(function(p,i){ return '<button class="preset" data-i="'+i+'">'+esc(p)+'</button>'; }).join("");
+  el("presets").innerHTML = PRESETS.map(function(p,i){ return '<button class="preset" data-i="'+i+'">'+esc(Z(p,PRESETS_ZH[i]))+'</button>'; }).join("");
   [].forEach.call(el("presets").children,function(b){
     b.onclick=function(){ el("problem").value=PRESETS[+b.dataset.i]; S.problem=el("problem").value; gate(); };
   });
@@ -384,8 +426,8 @@ el("problem").addEventListener("input",function(){ S.problem=this.value; gate();
 el("ask").onclick=function(){
   var r=pickAnswer(S.course, S.problem);
   if(!r){ el("hint").textContent=t("noCase"); return; }
-  S.data=r.data; S.conf={}; S.done={};
-  renderAnalyze(); renderApply(); badge(r);
+  S.data=r.data; S.conf={}; S.done={}; S.verify={};
+  renderAnalyze(); renderApply(); badge(r); saveState();
   el("aEmpty").hidden=true; el("pEmpty").hidden=true;
   el("aBody").hidden=false; el("pBody").hidden=false;
 };
@@ -438,12 +480,12 @@ function fetchLive(course, problem, onOk, onErr){
 }
 
 function colHTML(d, side){
-  var h='<div class="d">'+esc(d.diagnosis)+'</div>';
+  var h='<div class="d">'+esc(Z(d.diagnosis,d.diagnosis_zh))+'</div>';
   h+='<div class="tl">'+(d.topics||[]).map(function(t){
-    return '<i><b>'+esc(t.name)+'</b><s>'+t.confidence+'/5</s></i>'+(t.why?'<i><em>'+esc(t.why)+'</em></i>':'');
+    return '<i><b>'+esc(Z(t.name,t.name_zh))+'</b><s>'+t.confidence+'/5</s></i>'+(t.why?'<i><em>'+esc(Z(t.why,t.why_zh))+'</em></i>':'');
   }).join("")+'</div>';
   if((d.practice||[]).length){
-    h+='<ul class="pl">'+d.practice.map(function(p){ return '<li>'+esc(p)+'</li>'; }).join("")+'</ul>';
+    h+='<ul class="pl">'+d.practice.map(function(p,pi){ return '<li>'+esc(Z(p,(d.practice_zh||[])[pi]))+'</li>'; }).join("")+'</ul>';
   }else{
     h+='<div class="sk" style="margin-top:9px;color:var(--red-deep)">'+t("noPractice")+'</div>';
   }
@@ -465,9 +507,10 @@ function similar(a,b){
 function wcount(s){ return String(s||"").trim().split(/\s+/).filter(Boolean).length; }
 function verdictHTML(b,l){
   var used={}, shared=[], onlyB=[], onlyL=[];
+  var bz={}; (b.topics||[]).forEach(function(x){ bz[x.name]=x.name_zh; });
   (b.topics||[]).forEach(function(tp){
     var m=(l.topics||[]).findIndex(function(x,i){ return !used[i] && similar(tp.name,x.name); });
-    if(m>=0){ used[m]=1; shared.push(tp.name); } else onlyB.push(tp.name);
+    if(m>=0){ used[m]=1; shared.push(Z(tp.name,bz[tp.name])); } else onlyB.push(Z(tp.name,bz[tp.name]));
   });
   (l.topics||[]).forEach(function(x,i){ if(!used[i]) onlyL.push(x.name); });
   var txt='<b>'+t("verdictMatch",{n:shared.length})+'</b> ';
@@ -536,10 +579,10 @@ function wireUse(){
     b.onclick=function(){
       var d = b.dataset.side==="live" ? CMPS.live : CMPS.baked;
       if(!d) return;
-      S.data=d; S.conf={}; S.done={};
+      S.data=d; S.conf={}; S.done={}; S.verify={};
       el("aEmpty").hidden=true; el("pEmpty").hidden=true;
       el("aBody").hidden=false; el("pBody").hidden=false;
-      renderAnalyze(); renderApply();
+      renderAnalyze(); renderApply(); saveState();
       if(b.dataset.side==="live"){
         setBadge("badgeLive","noteLive");
       }else{
@@ -584,20 +627,42 @@ function renderAnalyze(){
   var d=S.data; if(!d) return;
   var tps=d.topics||[];
   tps.forEach(function(t){ if(S.conf[t.name]===undefined) S.conf[t.name]=t.confidence; });
-  el("diag").innerHTML="<b>"+t("diagLabel")+"</b> "+esc(d.diagnosis);
+  el("diag").innerHTML="<b>"+t("diagLabel")+"</b> "+esc(Z(d.diagnosis,d.diagnosis_zh));
   el("topics").innerHTML=tps.map(function(t){
     var v=S.conf[t.name];
-    return '<div class="topic"><div class="row"><b>'+esc(t.name)+'</b><span class="v" data-v="'+esc(t.name)+'">'+v+'/5</span></div>'
-      + (t.why?'<div class="why">'+esc(t.why)+'</div>':'')
+    return '<div class="topic"><div class="row"><b>'+esc(Z(t.name,t.name_zh))+'</b><span class="v" data-v="'+esc(t.name)+'">'+v+'/5</span></div>'
+      + (t.why?'<div class="why">'+esc(Z(t.why,t.why_zh))+'</div>':'')
       + '<input type="range" min="1" max="5" step="1" value="'+v+'" data-t="'+esc(t.name)+'"></div>';
   }).join("");
   [].forEach.call(el("topics").querySelectorAll("input"),function(r){
     r.oninput=function(){ S.conf[r.dataset.t]=+r.value;
-      el("topics").querySelector('.v[data-v="'+r.dataset.t+'"]').textContent=r.value+"/5"; };
+      el("topics").querySelector('.v[data-v="'+r.dataset.t+'"]').textContent=r.value+"/5";
+      saveState(); renderReview(); };
   });
   el("verify").innerHTML=(d.verify||[]).map(function(v,i){
-    return '<label><input type="checkbox" data-k="'+i+'"><span>'+esc(v)+'</span></label>';
+    var chk=S.verify[i]?" checked":"";
+    return '<label><input type="checkbox" data-k="'+i+'"'+chk+'><span>'+esc(Z(v,(d.verify_zh||[])[i]))+'</span></label>';
   }).join("");
+  [].forEach.call(el("verify").querySelectorAll("input"),function(c){
+    c.onchange=function(){ S.verify[c.dataset.k]=c.checked; saveState(); renderReview(); };
+  });
+}
+
+function renderReview(){
+  var d=S.data; var box=el("review"); if(!box) return;
+  if(!d){ box.innerHTML=""; return; }
+  var weak=(d.topics||[]).filter(function(t){ return (S.conf[t.name]||t.confidence)<=2; });
+  var openVerify=(d.verify||[]).map(function(v,i){ return {v:v,i:i}; }).filter(function(x){ return !S.verify[x.i]; });
+  var h="";
+  if(weak.length){
+    h+='<div class="rv-group"><div class="rv-h">'+t("reviewWeak")+'</div>'
+      +weak.map(function(t){ return '<div class="rv-i">'+esc(Z(t.name,t.name_zh))+' <s>'+(S.conf[t.name]||t.confidence)+'/5</s></div>'; }).join("")+'</div>';
+  }
+  if(openVerify.length){
+    h+='<div class="rv-group"><div class="rv-h">'+t("reviewVerify")+'</div>'
+      +openVerify.map(function(x){ return '<div class="rv-i">'+esc(Z(x.v,(d.verify_zh||[])[x.i]))+'</div>'; }).join("")+'</div>';
+  }
+  box.innerHTML=h;
 }
 
 function buildLocal(){
@@ -622,6 +687,7 @@ function buildLocal(){
 
 function renderApply(){
   var d=S.data; if(!d) return;
+  var zhmap={}; (d.topics||[]).forEach(function(t){ zhmap[t.name]=t.name_zh; });
   var days=buildLocal();
   el("planlist").innerHTML=days.map(function(day){
     var tot=day.items.reduce(function(s,tk){return s+tk.min;},0);
@@ -629,16 +695,17 @@ function renderApply(){
       var done=S.done[tk.id]?" done":"", chk=S.done[tk.id]?" checked":"";
       var kind=KIND[lang][tk.kind]||tk.kind;
       return '<label class="task'+done+'"><input type="checkbox" data-id="'+tk.id+'"'+chk+'>'
-        +'<span><b>'+esc(tk.topic)+'</b> — '+kind+'</span><span class="mins">'+tk.min+' '+t("min")+'</span></label>';
+        +'<span><b>'+esc(Z(tk.topic,zhmap[tk.topic]))+'</b> — '+kind+'</span><span class="mins">'+tk.min+' '+t("min")+'</span></label>';
     }).join("");
     return '<div class="day"><div class="dayhead">'+t("day",{n:day.day})+'<span>'+tot+' '+t("min")+' · '+t("tasks",{n:day.items.length})+'</span></div>'
       +(rows||'<div class="task" style="color:var(--muted)">'+t("rest")+'</div>')+'</div>';
   }).join("");
   [].forEach.call(el("planlist").querySelectorAll("input"),function(b){
-    b.onchange=function(){ S.done[b.dataset.id]=b.checked; b.parentNode.classList.toggle("done",b.checked); progress(); };
+    b.onchange=function(){ S.done[b.dataset.id]=b.checked; b.parentNode.classList.toggle("done",b.checked); saveState(); progress(); };
   });
   el("practice").innerHTML="<label class='lbl'>"+t("practiceLabel")+"</label>"+
-    (d.practice||[]).map(function(p){ return '<div class="pq"><small>'+t("exercise")+'</small>'+esc(p)+'</div>'; }).join("");
+    (d.practice||[]).map(function(p,j){ return '<div class="pq"><small>'+t("exercise")+'</small>'+esc(Z(p,(d.practice_zh||[])[j]))+'</div>'; }).join("");
+  renderReview();
   progress();
 }
 function progress(){
@@ -650,18 +717,41 @@ function progress(){
   var first=el("planlist").querySelector(".dayhead span");
   el("loadText").textContent=first?t("day1",{label:first.textContent.split(" · ")[0]}):"";
 }
-el("rebuild").onclick=function(){ if(S.data){ S.done={}; renderAnalyze(); renderApply(); } };
+el("rebuild").onclick=function(){ if(S.data){ S.done={}; S.verify={}; renderAnalyze(); renderApply(); saveState(); } };
+
+function shareURL(){
+  var qp=new URLSearchParams(); qp.set("course",S.course); qp.set("q",S.problem);
+  return location.origin+location.pathname+"?"+qp.toString();
+}
+el("share").onclick=function(){
+  var url=shareURL();
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(url).catch(function(){}); }
+  var b=el("share"); b.textContent=t("copied"); setTimeout(function(){ b.textContent=t("shareBtn"); },1600);
+};
+el("export").onclick=function(){ window.print(); };
 
 el("reset").onclick=function(){
-  S={course:"Calculus",problem:"",data:null,conf:{},done:{},busy:false,cool:0,ui:{badge:null,note:"srcNote",label:null}};
+  S={course:"Calculus",problem:"",data:null,conf:{},done:{},verify:{},busy:false,cool:0,ui:{badge:null,note:"srcNote",label:null}};
   el("problem").value=""; el("aBody").hidden=true; el("pBody").hidden=true;
   el("wait").className="wait"; el("cmp").hidden=true; CMPS={baked:null,live:null};
   el("aEmpty").hidden=false; el("pEmpty").hidden=false;
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
   setBadge(null,"srcNote");
   chips(); applyLang();
 };
 
 chips(); presets(); applyLang();
+
+/* restore a saved plan from localStorage */
+(function restore(){
+  var sv=loadState(); if(!sv||!sv.data) return;
+  S.course=sv.course||S.course; S.problem=sv.problem||"";
+  S.conf=sv.conf||{}; S.done=sv.done||{}; S.verify=sv.verify||{}; S.data=sv.data; S.ui=sv.ui||S.ui;
+  el("problem").value=S.problem;
+  el("aEmpty").hidden=true; el("pEmpty").hidden=true;
+  el("aBody").hidden=false; el("pBody").hidden=false;
+  renderAnalyze(); renderApply(); setBadge(S.ui.badge,S.ui.note,S.ui.label);
+})();
 
 /* shareable link: ?course=Linear%20Algebra&q=... renders a filled example on load */
 (function(){
