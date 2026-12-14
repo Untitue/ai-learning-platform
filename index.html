@@ -719,8 +719,26 @@ function progress(){
 }
 el("rebuild").onclick=function(){ if(S.data){ S.done={}; S.verify={}; renderAnalyze(); renderApply(); saveState(); } };
 
+function encState(obj){
+  var bytes=new TextEncoder().encode(JSON.stringify(obj));
+  var bin=String.fromCharCode.apply(null,bytes);
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decState(str){
+  try{
+    var b64=str.replace(/-/g,"+").replace(/_/g,"/");
+    while(b64.length%4) b64+="=";
+    var bin=atob(b64);
+    var bytes=Uint8Array.from(bin,function(ch){return ch.charCodeAt(0);});
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }catch(e){ return null; }
+}
 function shareURL(){
-  var qp=new URLSearchParams(); qp.set("course",S.course); qp.set("q",S.problem);
+  var qp=new URLSearchParams();
+  qp.set("course",S.course); qp.set("q",S.problem);
+  if(S.data){
+    qp.set("s",encState({c:S.course,q:S.problem,conf:S.conf,done:S.done,verify:S.verify}));
+  }
   return location.origin+location.pathname+"?"+qp.toString();
 }
 el("share").onclick=function(){
@@ -753,16 +771,29 @@ chips(); presets(); applyLang();
   renderAnalyze(); renderApply(); setBadge(S.ui.badge,S.ui.note,S.ui.label);
 })();
 
-/* shareable link: ?course=Linear%20Algebra&q=... renders a filled example on load */
+/* shareable link: ?course=...&q=...&s=<state> restores confidence, done tasks and checks */
 (function(){
   var qp=new URLSearchParams(location.search);
+  var st=qp.get("s")?decState(qp.get("s")):null;
+  function loadBaked(){
+    var r=pickAnswer(S.course,S.problem);
+    if(r){ S.data=r.data; renderAnalyze(); renderApply(); badge(r);
+      el("aEmpty").hidden=true; el("pEmpty").hidden=true;
+      el("aBody").hidden=false; el("pBody").hidden=false; }
+  }
+  if(st){
+    if(COURSES.indexOf(st.c)>=0) S.course=st.c;
+    S.problem=st.q||"";
+    S.conf=st.conf||{}; S.done=st.done||{}; S.verify=st.verify||{};
+    el("problem").value=S.problem; chips();
+    loadBaked();
+    gate(); el("ask").disabled=false;
+    return;
+  }
   var c=qp.get("course"); if(c && COURSES.indexOf(c)>=0){ S.course=c; chips(); gate(); }
   var q=qp.get("q"); if(!q) return;
   el("problem").value=q; S.problem=q; chips(); gate();
-  var r=pickAnswer(S.course,q);
-  if(r){ S.data=r.data; renderAnalyze(); renderApply(); badge(r);
-    el("aEmpty").hidden=true; el("pEmpty").hidden=true;
-    el("aBody").hidden=false; el("pBody").hidden=false; }
+  loadBaked();
   gate(); el("ask").disabled=false;
 })();
 </script>
