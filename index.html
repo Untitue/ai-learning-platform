@@ -23,7 +23,7 @@
   .wrap{max-width:1080px;margin:0 auto}
 
   /* ---- header ---- */
-  header{margin-bottom:18px}
+  header{margin-bottom:18px;position:relative}
   .bar{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
   .bar .sq{width:9px;height:9px;background:var(--red);border-radius:2px;flex:0 0 auto}
   .brand{font-weight:900;font-size:30px;line-height:1.06;letter-spacing:-.02em;color:var(--navy);margin-top:8px}
@@ -138,39 +138,43 @@
   .badge.fb{background:var(--warn);color:#4A3A00}
   .reset{margin-left:auto;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;
     padding:8px 14px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit}
+  .lang-toggle{position:absolute;right:0;top:0;border:1px solid var(--line);background:#fff;border-radius:999px;
+    padding:7px 12px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit;display:flex;gap:7px;align-items:center}
+  .lang-toggle .on{color:var(--blue)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="bar"><span class="sq"></span>AI &amp; Critical Thinking · Demo</div>
+    <button class="lang-toggle" id="langToggle" type="button"><span class="lg en">EN</span> / <span class="lg zh">中文</span></button>
+    <div class="bar"><span class="sq"></span><span data-i18n="bar"></span></div>
     <div class="brand">AI Learning <em>Platform</em></div>
-    <div class="tag">The method from the poster: question the problem, let the model analyze, then build a plan you can act on — and check it yourself. Two sources you can put side by side: 48 cases pre-generated and baked into this page (instant, no server), and a free public model you start yourself.</div>
+    <div class="tag" data-i18n="tag"></div>
   </header>
 
   <div class="flow">
     <!-- STEP 1 -->
     <section class="card q">
-      <div class="head"><div class="num">1</div><h2>Question</h2><small>Identify</small></div>
-      <label class="lbl" for="problem">What is actually blocking you?</label>
+      <div class="head"><div class="num">1</div><h2 data-i18n="qTitle"></h2><small data-i18n="qSub"></small></div>
+      <label class="lbl" for="problem" data-i18n="qLabel"></label>
       <div class="chips" id="courses"></div>
-      <textarea id="problem" placeholder="Write the real problem — e.g. “I follow the lecture but freeze when an exercise does not say which method to use.”"></textarea>
+      <textarea id="problem" data-i18n-ph="qPh"></textarea>
       <div class="presets" id="presets"></div>
-      <button class="btn" id="ask" disabled>Ask the model →</button>
-      <button class="btn ghost" id="live" disabled>Compare baked vs free live model ⇄</button>
+      <button class="btn" id="ask" disabled data-i18n="askBtn"></button>
+      <button class="btn ghost" id="live" disabled data-i18n="cmpBtn"></button>
       <div class="wait" id="wait"></div>
-      <div class="hint" id="hint">Pick a course and describe the problem first.</div>
+      <div class="hint" id="hint" data-i18n="hintIdle"></div>
     </section>
 
     <section class="card cmp" id="cmp" hidden>
-      <div class="head"><div class="num">⇄</div><h2>Compare</h2><small>Same question · two sources</small></div>
+      <div class="head"><div class="num">⇄</div><h2 data-i18n="cmpTitle"></h2><small data-i18n="cmpSub"></small></div>
       <div class="cmpgrid">
         <div class="col baked">
-          <h3><b>Baked</b> source<span>offline · instant · 0 cost</span></h3>
+          <h3><b data-i18n="baked"></b><span data-i18n="bakedMeta"></span></h3>
           <div id="cmpLeft"></div>
         </div>
         <div class="col live">
-          <h3><b>Live</b> source<span id="cmpMeta">free model · about 12 s</span></h3>
+          <h3><b data-i18n="live"></b> <span id="cmpMeta"></span></h3>
           <div id="cmpRight"></div>
         </div>
       </div>
@@ -179,11 +183,11 @@
 
     <!-- STEP 2 -->
     <section class="card a">
-      <div class="head"><div class="num">2</div><h2>Analyze</h2><small>Assist</small></div>
-      <div class="empty" id="aEmpty">Nothing yet. The model will name the root cause and break the course into topics — <b>you</b> still set the confidence, not the model.</div>
+      <div class="head"><div class="num">2</div><h2 data-i18n="aTitle"></h2><small data-i18n="aSub"></small></div>
+      <div class="empty" id="aEmpty" data-i18n="aEmpty"></div>
       <div id="aBody" hidden>
         <div class="diag" id="diag"></div>
-        <label class="lbl">Your confidence, after reading the model’s guess</label>
+        <label class="lbl" data-i18n="confLabel"></label>
         <div class="topics" id="topics"></div>
         <div class="check" id="verify"></div>
       </div>
@@ -191,23 +195,23 @@
 
     <!-- STEP 3 -->
     <section class="card p">
-      <div class="head"><div class="num">3</div><h2>Apply</h2><small>Act</small></div>
-      <div class="empty" id="pEmpty">The plan appears here: a 7-day schedule with spaced repetition and targeted practice — not a list of answers.</div>
+      <div class="head"><div class="num">3</div><h2 data-i18n="pTitle"></h2><small data-i18n="pSub"></small></div>
+      <div class="empty" id="pEmpty" data-i18n="pEmpty"></div>
       <div id="pBody" hidden>
-        <div class="prog"><span id="progText">0 of 0 done</span><span id="loadText"></span></div>
+        <div class="prog"><span id="progText"></span><span id="loadText"></span></div>
         <div class="barwrap"><i id="bar"></i></div>
         <div class="planlist" id="planlist"></div>
         <div id="practice"></div>
-        <button class="btn ghost" id="rebuild">Rebuild from my own confidence</button>
+        <button class="btn ghost" id="rebuild" data-i18n="rebuildBtn"></button>
       </div>
     </section>
   </div>
 
   <footer>
     <span class="dot"></span>
-    <span id="srcNote">Two sources on this page: 48 pre-generated cases baked in (instant, offline) and one optional live model you start yourself.</span>
+    <span id="srcNote" data-i18n="srcNote"></span>
     <span id="badge"></span>
-    <button class="reset" id="reset">Reset</button>
+    <button class="reset" id="reset" data-i18n="reset"></button>
   </footer>
 </div>
 
@@ -224,10 +228,135 @@ var PRESETS = [
  "I study hard every week but my score stays flat.",
  "I memorised the formulas but I cannot tell when to use which."
 ];
-var S = { course:"Calculus", problem:"", data:null, conf:{}, done:{}, busy:false, cool:0 };
+var S = { course:"Calculus", problem:"", data:null, conf:{}, done:{}, busy:false, cool:0, ui:{badge:null,note:"srcNote"} };
+
+/* ---------- i18n: UI chrome only; course names and baked answers stay English ---------- */
+var STR = {
+en:{
+  bar:"AI & Critical Thinking · Demo",
+  tag:"The method from the poster: question the problem, let the model analyze, then build a plan you can act on — and check it yourself. Two sources you can put side by side: 48 cases pre-generated and baked into this page (instant, no server), and a free public model you start yourself.",
+  qTitle:"Question", qSub:"Identify", qLabel:"What is actually blocking you?",
+  qPh:"Write the real problem — e.g. “I follow the lecture but freeze when an exercise does not say which method to use.”",
+  askBtn:"Ask the model →", cmpBtn:"Compare baked vs free live model ⇄", hintIdle:"Pick a course and describe the problem first.",
+  cmpTitle:"Compare", cmpSub:"Same question · two sources", baked:"Baked", bakedMeta:"offline · instant · 0 cost", live:"Live",
+  aTitle:"Analyze", aSub:"Assist",
+  aEmpty:"Nothing yet. The model will name the root cause and break the course into topics — <b>you</b> still set the confidence, not the model.",
+  confLabel:"Your confidence, after reading the model’s guess",
+  pTitle:"Apply", pSub:"Act",
+  pEmpty:"The plan appears here: a 7-day schedule with spaced repetition and targeted practice — not a list of answers.",
+  rebuildBtn:"Rebuild from my own confidence",
+  srcNote:"Two sources on this page: 48 pre-generated cases baked in (instant, offline) and one optional live model you start yourself.",
+  reset:"Reset",
+  busy:"Working…",
+  ready:"Ready. “Ask the model” uses a pre-generated case for “{course}”; the compare button puts a real free-model answer next to it.",
+  hintShort:"Describe the problem in at least one sentence.",
+  noCase:"No pre-generated case for this course yet.",
+  noPractice:"The model returned no practice set — a real failure mode of free models. Its topics above are still usable.",
+  usePlan:"Run the plan on this version →",
+  calling:"Calling text.pollinations.ai…",
+  freeNote:"Free public model, no key. It can be slow, and it can fail — that is exactly the point.",
+  verdictMatch:"{n} of 5 topics match.",
+  verdictAgree:"The two sources agree on where the gap is; they differ only in wording and confidence. ",
+  verdictDisagree:"They disagree on where the gap is",
+  verdictBakedNames:", baked names {list}",
+  verdictLiveNames:"; live names {list}",
+  verdictDisagreeTail:". That disagreement is the useful part — decide which one matches your actual exam before you trust either. ",
+  verdictWords:"Baked diagnosis {b} words, instant, 0 cost. Live diagnosis {l} words, one free call.",
+  metaAbout:"free model · about 12 s", metaSec:"free model · {sec} s", metaFail:"free model · failed",
+  noBaked:"No baked case for this course.",
+  noCompare:"No baked case to compare against.",
+  comparing:"Comparing two sources for the same question…",
+  liveFail:"Live call failed",
+  liveFailNote:"The baked column on the left still works offline. A public free model is not something you can depend on.",
+  singleSource:"<b>Only one source answered.</b> The baked answer above still stands; nothing on this page requires the live call.",
+  badgeLive:"Live · free model", badgeBaked:"Baked · pre-generated",
+  noteLive:"Steps 2 and 3 below are now built from the live model’s answer — slower, less predictable, generated seconds ago.",
+  noteBaked:"Steps 2 and 3 below are built from the pre-generated answer: instant, offline, nothing leaves your browser.",
+  noteExact:"Answer generated by the model offline and baked into this page — no API call happens now. No cost, no delay, nothing to abuse.",
+  noteMatch:"Your wording was matched to the closest pre-generated case (“{label}”). Same answers, labelled honestly.",
+  noteGeneric:"No close case found, so this is the general plan for {course}. Everything still comes from the baked model output.",
+  diagLabel:"Diagnosis.",
+  practiceLabel:"Targeted practice (not answers)", exercise:"Exercise",
+  day:"Day {n}", min:"min", tasks:"{n} task(s)", rest:"Rest / buffer",
+  kindRebuild:"rebuild", kindRetrieve:"retrieve", kindTimed:"timed",
+  doneX:"{done} of {total} done ({pct}%)", day1:"Day 1: {label}"
+},
+zh:{
+  bar:"AI 与批判性思维 · 演示",
+  tag:"沿用海报方法：先提出问题，让模型分析，再生成你可执行的计划——并由你自己核对。两种来源可并排对照：48 条预生成并内置到本页的案例（即时、无需服务器），以及一个由你自行发起的免费公开模型。",
+  qTitle:"提问", qSub:"定位", qLabel:"当前真正卡住你的是什么？",
+  qPh:"写下真实问题，例如：“课上听得懂，但题目没说该用哪种方法时就卡住。”",
+  askBtn:"向模型提问 →", cmpBtn:"对照内置案例与免费在线模型 ⇄", hintIdle:"先选一门课程，再描述你的问题。",
+  cmpTitle:"对照", cmpSub:"同一问题 · 两种来源", baked:"内置", bakedMeta:"离线 · 即时 · 零成本", live:"在线",
+  aTitle:"分析", aSub:"辅助",
+  aEmpty:"暂无内容。模型会指出根因并把课程拆成知识点——但掌握程度由你设定，而非模型。",
+  confLabel:"看完模型判断后，设定你自己的掌握程度",
+  pTitle:"应用", pSub:"行动",
+  pEmpty:"计划将在这里生成：含间隔复习与针对性练习的 7 天安排，而不是一份答案清单。",
+  rebuildBtn:"按我设定的掌握程度重新生成",
+  srcNote:"本页两种来源：48 条预生成内置案例（即时、离线），以及一个可选的、由你自行发起的在线模型。",
+  reset:"重置",
+  busy:"处理中…",
+  ready:"就绪。“向模型提问”将使用「{course}」的预生成案例；对照按钮会把免费模型的真实回答并排放在旁边。",
+  hintShort:"请至少用一句话描述问题。",
+  noCase:"该课程暂无预生成案例。",
+  noPractice:"模型未返回练习集——这是免费模型的常见失效情况；上面的知识点仍可参考。",
+  usePlan:"按此版本生成计划 →",
+  calling:"正在调用 text.pollinations.ai…",
+  freeNote:"免费公开模型，无需密钥。可能较慢，也可能失败——这正是演示目的所在。",
+  verdictMatch:"5 个知识点中 {n} 个吻合。",
+  verdictAgree:"两种来源对薄弱点判断一致，仅措辞与掌握程度不同。",
+  verdictDisagree:"两者对薄弱点判断不一致",
+  verdictBakedNames:"，内置提到 {list}",
+  verdictLiveNames:"；在线提到 {list}",
+  verdictDisagreeTail:"。分歧本身才有价值：先判断哪个符合你的实际考试，再采信其中一方。",
+  verdictWords:"内置诊断 {b} 词，即时零成本；在线诊断 {l} 词，来自一次免费调用。",
+  metaAbout:"免费模型 · 约 12 秒", metaSec:"免费模型 · {sec} 秒", metaFail:"免费模型 · 失败",
+  noBaked:"该课程无内置案例。",
+  noCompare:"无内置案例可对照。",
+  comparing:"正在就同一问题对照两种来源…",
+  liveFail:"在线调用失败",
+  liveFailNote:"左侧内置列仍可离线使用；公开免费模型并不可靠。",
+  singleSource:"<b>仅一种来源作答。</b> 上方内置答案仍然有效；本页任何功能都不依赖在线调用。",
+  badgeLive:"在线 · 免费模型", badgeBaked:"内置 · 预生成",
+  noteLive:"下方第 2、3 步基于在线模型回答生成——较慢、不确定性更高，刚生成于数秒前。",
+  noteBaked:"下方第 2、3 步基于预生成答案生成：即时、离线，数据不离开你的浏览器。",
+  noteExact:"回答由模型离线生成并内置到本页——当前不发起 API 调用。零成本、无延迟，也不存在滥用空间。",
+  noteMatch:"你的表述已匹配到最接近的预生成案例（“{label}”）。答案一致，标注如实。",
+  noteGeneric:"未找到接近案例，因此使用 {course} 的通用计划。内容仍全部来自内置模型输出。",
+  diagLabel:"诊断。",
+  practiceLabel:"针对性练习（非答案）", exercise:"练习",
+  day:"第 {n} 天", min:"分钟", tasks:"{n} 项任务", rest:"休息 / 缓冲",
+  kindRebuild:"重做", kindRetrieve:"回忆", kindTimed:"限时",
+  doneX:"{done} / {total} 已完成（{pct}%）", day1:"第 1 天：{label}"
+}
+};
+var lang = localStorage.getItem("aip_lang") || (/^zh/i.test(navigator.language||"") ? "zh" : "en");
+function t(k, v){ var s=(STR[lang]&&STR[lang][k])||STR.en[k]||k; if(v){Object.keys(v).forEach(function(x){ s=s.split("{"+x+"}").join(v[x]); });} return s; }
+var KIND = { en:{rebuild:"rebuild",retrieve:"retrieve",timed:"timed"}, zh:{rebuild:"重做",retrieve:"回忆",timed:"限时"} };
 
 function el(i){ return document.getElementById(i); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+
+function setBadge(badgeKey, noteKey, label){
+  S.ui.badge=badgeKey; S.ui.note=noteKey; S.ui.label=label||null;
+  var b=el("badge"); b.className="badge"; b.textContent=badgeKey?t(badgeKey):"";
+  el("srcNote").textContent=t(noteKey, noteKey==="noteMatch"?{label:label}:noteKey==="noteGeneric"?{course:S.course}:{});
+}
+function applyLang(){
+  document.documentElement.lang = lang==="zh" ? "zh-CN" : "en";
+  [].forEach.call(document.querySelectorAll("[data-i18n]"), function(n){
+    var k=n.dataset.i18n;
+    if(k==="aEmpty") n.innerHTML=t(k); else n.textContent=t(k);
+  });
+  [].forEach.call(document.querySelectorAll("[data-i18n-ph]"), function(n){ n.placeholder=t(n.dataset.i18nPh); });
+  [].forEach.call(document.querySelectorAll(".lang-toggle .lg"), function(n){ n.classList.toggle("on", n.classList.contains(lang)); });
+  el("badge").className="badge"; el("badge").textContent=S.ui.badge?t(S.ui.badge):"";
+  el("srcNote").textContent=t(S.ui.note, S.ui.note==="noteMatch"?{label:S.ui.label}:S.ui.note==="noteGeneric"?{course:S.course}:{});
+  if(S.data){ renderAnalyze(); renderApply(); }
+  gate();
+}
+el("langToggle").onclick=function(){ lang = lang==="zh"?"en":"zh"; localStorage.setItem("aip_lang",lang); applyLang(); };
 
 function chips(){
   el("courses").innerHTML = COURSES.map(function(c){
@@ -247,15 +376,14 @@ function gate(){
   var ok = S.problem.trim().length>6 && !S.busy;
   el("ask").disabled=!ok;
   el("live").disabled=!ok || Date.now()<S.cool;
-  el("hint").textContent = S.busy ? "Working…"
-    : (S.problem.trim().length>6 ? "Ready. “Ask the model” uses a pre-generated case for “"+S.course+"”; the compare button puts a real free-model answer next to it."
-    : "Describe the problem in at least one sentence.");
+  el("hint").textContent = S.busy ? t("busy")
+    : (S.problem.trim().length>6 ? t("ready",{course:S.course}) : t("hintShort"));
 }
 el("problem").addEventListener("input",function(){ S.problem=this.value; gate(); });
 
 el("ask").onclick=function(){
   var r=pickAnswer(S.course, S.problem);
-  if(!r){ el("hint").textContent="No pre-generated case for this course yet."; return; }
+  if(!r){ el("hint").textContent=t("noCase"); return; }
   S.data=r.data; S.conf={}; S.done={};
   renderAnalyze(); renderApply(); badge(r);
   el("aEmpty").hidden=true; el("pEmpty").hidden=true;
@@ -317,14 +445,14 @@ function colHTML(d, side){
   if((d.practice||[]).length){
     h+='<ul class="pl">'+d.practice.map(function(p){ return '<li>'+esc(p)+'</li>'; }).join("")+'</ul>';
   }else{
-    h+='<div class="sk" style="margin-top:9px;color:var(--red-deep)">The model returned no practice set — a real failure mode of free models. Its topics above are still usable.</div>';
+    h+='<div class="sk" style="margin-top:9px;color:var(--red-deep)">'+t("noPractice")+'</div>';
   }
-  h+='<button class="use" data-side="'+side+'">Run the plan on this version →</button>';
+  h+='<button class="use" data-side="'+side+'">'+t("usePlan")+'</button>';
   return h;
 }
 function waitingHTML(){
-  return '<div class="sk">Calling text.pollinations.ai… <b id="cmpTick">0s</b><br>'
-    +'Free public model, no key. It can be slow, and it can fail — that is exactly the point.</div>';
+  return '<div class="sk">'+t("calling")+' <b id="cmpTick">0s</b><br>'
+    +t("freeNote")+'</div>';
 }
 
 function toks(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(function(x){ return x.length>3; }); }
@@ -337,19 +465,22 @@ function similar(a,b){
 function wcount(s){ return String(s||"").trim().split(/\s+/).filter(Boolean).length; }
 function verdictHTML(b,l){
   var used={}, shared=[], onlyB=[], onlyL=[];
-  (b.topics||[]).forEach(function(t){
-    var m=(l.topics||[]).findIndex(function(x,i){ return !used[i] && similar(t.name,x.name); });
-    if(m>=0){ used[m]=1; shared.push(t.name); } else onlyB.push(t.name);
+  (b.topics||[]).forEach(function(tp){
+    var m=(l.topics||[]).findIndex(function(x,i){ return !used[i] && similar(tp.name,x.name); });
+    if(m>=0){ used[m]=1; shared.push(tp.name); } else onlyB.push(tp.name);
   });
   (l.topics||[]).forEach(function(x,i){ if(!used[i]) onlyL.push(x.name); });
-  var txt='<b>'+shared.length+' of 5 topics match.</b> ';
+  var txt='<b>'+t("verdictMatch",{n:shared.length})+'</b> ';
   if(shared.length>=4){
-    txt+='The two sources agree on where the gap is; they differ only in wording and confidence. ';
+    txt+=t("verdictAgree");
   }else{
-    txt+='They disagree on where the gap is'+(onlyB.length?', baked names '+esc(onlyB.slice(0,3).join(", "))+(onlyB.length>3?", …":''):'')
-       +(onlyL.length?'; live names '+esc(onlyL.slice(0,3).join(", "))+(onlyL.length>3?", …":''):'')+'. That disagreement is the useful part — decide which one matches your actual exam before you trust either. ';
+    var parts=t("verdictDisagree");
+    if(onlyB.length) parts+=t("verdictBakedNames",{list:esc(onlyB.slice(0,3).join(", "))+(onlyB.length>3?", …":"")});
+    if(onlyL.length) parts+=t("verdictLiveNames",{list:esc(onlyL.slice(0,3).join(", "))+(onlyL.length>3?", …":"")});
+    parts+=t("verdictDisagreeTail");
+    txt+=parts;
   }
-  txt+='Baked diagnosis '+wcount(b.diagnosis)+' words, instant, 0 cost. Live diagnosis '+wcount(l.diagnosis)+' words, one free call.';
+  txt+=t("verdictWords",{b:wcount(b.diagnosis),l:wcount(l.diagnosis)});
   return txt;
 }
 
@@ -360,7 +491,7 @@ el("live").onclick=function(){
   S.busy=true; gate();
   el("cmp").hidden=false;
   CMPS={ baked:null, live:null };
-  el("cmpMeta").textContent="free model · about 12 s";
+  el("cmpMeta").textContent=t("metaAbout");
 
   var rb=pickAnswer(course, problem);
   if(rb){
@@ -372,11 +503,11 @@ el("live").onclick=function(){
     renderAnalyze(); renderApply(); badge(rb);
     wireUse();
   }else{
-    el("cmpLeft").innerHTML='<div class="sk">No baked case for this course.</div>';
+    el("cmpLeft").innerHTML='<div class="sk">'+t("noBaked")+'</div>';
   }
 
   el("cmpRight").innerHTML=waitingHTML();
-  el("verdict").innerHTML='<span style="color:var(--muted)">Comparing two sources for the same question…</span>';
+  el("verdict").innerHTML='<span style="color:var(--muted)">'+t("comparing")+'</span>';
   var ticker=setInterval(function(){
     var tk=el("cmpTick"); if(tk) tk.textContent=Math.round((Date.now()-t0)/1000)+"s";
   },300);
@@ -385,21 +516,18 @@ el("live").onclick=function(){
     clearInterval(ticker);
     S.busy=false; gate(); setTimeout(gate, LIVE.cool*1000); S.cool=Date.now()+LIVE.cool*1000;
     CMPS.live=o;
-    el("cmpMeta").textContent="free model · "+Math.round((Date.now()-t0)/1000)+" s";
+    el("cmpMeta").textContent=t("metaSec",{sec:Math.round((Date.now()-t0)/1000)});
     el("cmpRight").innerHTML=colHTML(o,"live");
     el("verdict").innerHTML=CMPS.baked? verdictHTML(CMPS.baked,o)
-      : '<span style="color:var(--muted)">No baked case to compare against.</span>';
+      : '<span style="color:var(--muted)">'+t("noCompare")+'</span>';
     wireUse();
   }, function(e){
     clearInterval(ticker);
     S.busy=false; gate(); setTimeout(gate, LIVE.cool*1000); S.cool=Date.now()+LIVE.cool*1000;
-    el("cmpMeta").textContent="free model · failed";
-    el("cmpRight").innerHTML='<div class="sk" style="color:var(--red-deep)"><b>Live call failed</b> ('
-      +esc(String(e.message||"error").slice(0,40))+').<br>The baked column on the left still works offline. '
-      +'A public free model is not something you can depend on.</div>';
-    el("verdict").innerHTML=CMPS.baked
-      ? '<b>Only one source answered.</b> The baked answer above still stands; nothing on this page requires the live call.'
-      : '';
+    el("cmpMeta").textContent=t("metaFail");
+    el("cmpRight").innerHTML='<div class="sk" style="color:var(--red-deep)"><b>'+t("liveFail")+'</b> ('
+      +esc(String(e.message||"error").slice(0,40))+').<br>'+t("liveFailNote")+'</div>';
+    el("verdict").innerHTML=CMPS.baked? t("singleSource") : '';
   });
 };
 
@@ -413,11 +541,9 @@ function wireUse(){
       el("aBody").hidden=false; el("pBody").hidden=false;
       renderAnalyze(); renderApply();
       if(b.dataset.side==="live"){
-        el("badge").className="badge"; el("badge").textContent="Live · free model";
-        el("srcNote").textContent="Steps 2 and 3 below are now built from the live model’s answer — slower, less predictable, generated seconds ago.";
+        setBadge("badgeLive","noteLive");
       }else{
-        el("badge").className="badge"; el("badge").textContent="Baked · pre-generated";
-        el("srcNote").textContent="Steps 2 and 3 below are built from the pre-generated answer: instant, offline, nothing leaves your browser.";
+        setBadge("badgeBaked","noteBaked");
       }
       el("cmp").scrollIntoView({behavior:"smooth",block:"start"});
     };
@@ -449,21 +575,16 @@ function jac(a,b){
 }
 
 function badge(r){
-  var b=el("badge");
-  b.className="badge";
-  b.textContent="Baked · pre-generated";
-  el("srcNote").textContent = r.exact
-    ? "Answer generated by the model offline and baked into this page — no API call happens now. No cost, no delay, nothing to abuse."
-    : (r.label
-      ? "Your wording was matched to the closest pre-generated case (“"+r.label+"”). Same answers, labelled honestly."
-      : "No close case found, so this is the general plan for "+S.course+". Everything still comes from the baked model output.");
+  if(r.exact) setBadge("badgeBaked","noteExact");
+  else if(r.label) setBadge("badgeBaked","noteMatch",r.label);
+  else setBadge("badgeBaked","noteGeneric");
 }
 
 function renderAnalyze(){
   var d=S.data; if(!d) return;
   var tps=d.topics||[];
   tps.forEach(function(t){ if(S.conf[t.name]===undefined) S.conf[t.name]=t.confidence; });
-  el("diag").innerHTML="<b>Diagnosis.</b> "+esc(d.diagnosis);
+  el("diag").innerHTML="<b>"+t("diagLabel")+"</b> "+esc(d.diagnosis);
   el("topics").innerHTML=tps.map(function(t){
     var v=S.conf[t.name];
     return '<div class="topic"><div class="row"><b>'+esc(t.name)+'</b><span class="v" data-v="'+esc(t.name)+'">'+v+'/5</span></div>'
@@ -503,20 +624,21 @@ function renderApply(){
   var d=S.data; if(!d) return;
   var days=buildLocal();
   el("planlist").innerHTML=days.map(function(day){
-    var tot=day.items.reduce(function(s,t){return s+t.min;},0);
-    var rows=day.items.map(function(t){
-      var done=S.done[t.id]?" done":"", chk=S.done[t.id]?" checked":"";
-      return '<label class="task'+done+'"><input type="checkbox" data-id="'+t.id+'"'+chk+'>'
-        +'<span><b>'+esc(t.topic)+'</b> — '+t.kind+'</span><span class="mins">'+t.min+' min</span></label>';
+    var tot=day.items.reduce(function(s,tk){return s+tk.min;},0);
+    var rows=day.items.map(function(tk){
+      var done=S.done[tk.id]?" done":"", chk=S.done[tk.id]?" checked":"";
+      var kind=KIND[lang][tk.kind]||tk.kind;
+      return '<label class="task'+done+'"><input type="checkbox" data-id="'+tk.id+'"'+chk+'>'
+        +'<span><b>'+esc(tk.topic)+'</b> — '+kind+'</span><span class="mins">'+tk.min+' '+t("min")+'</span></label>';
     }).join("");
-    return '<div class="day"><div class="dayhead">Day '+day.day+'<span>'+tot+' min · '+day.items.length+' task(s)</span></div>'
-      +(rows||'<div class="task" style="color:var(--muted)">Rest / buffer</div>')+'</div>';
+    return '<div class="day"><div class="dayhead">'+t("day",{n:day.day})+'<span>'+tot+' '+t("min")+' · '+t("tasks",{n:day.items.length})+'</span></div>'
+      +(rows||'<div class="task" style="color:var(--muted)">'+t("rest")+'</div>')+'</div>';
   }).join("");
   [].forEach.call(el("planlist").querySelectorAll("input"),function(b){
     b.onchange=function(){ S.done[b.dataset.id]=b.checked; b.parentNode.classList.toggle("done",b.checked); progress(); };
   });
-  el("practice").innerHTML="<label class='lbl'>Targeted practice (not answers)</label>"+
-    (d.practice||[]).map(function(p){ return '<div class="pq"><small>Exercise</small>'+esc(p)+'</div>'; }).join("");
+  el("practice").innerHTML="<label class='lbl'>"+t("practiceLabel")+"</label>"+
+    (d.practice||[]).map(function(p){ return '<div class="pq"><small>'+t("exercise")+'</small>'+esc(p)+'</div>'; }).join("");
   progress();
 }
 function progress(){
@@ -524,22 +646,22 @@ function progress(){
   el("planlist").querySelectorAll("input").forEach(function(b){ all.push(b); if(b.checked) done++; });
   var pct=all.length?Math.round(done/all.length*100):0;
   el("bar").style.width=pct+"%";
-  el("progText").textContent=done+" of "+all.length+" done ("+pct+"%)";
+  el("progText").textContent=t("doneX",{done:done,total:all.length,pct:pct});
   var first=el("planlist").querySelector(".dayhead span");
-  el("loadText").textContent=first?("Day 1: "+first.textContent.split(" · ")[0]):"";
+  el("loadText").textContent=first?t("day1",{label:first.textContent.split(" · ")[0]}):"";
 }
 el("rebuild").onclick=function(){ if(S.data){ S.done={}; renderAnalyze(); renderApply(); } };
 
 el("reset").onclick=function(){
-  S={course:"Calculus",problem:"",data:null,conf:{},done:{},busy:false,cool:0};
+  S={course:"Calculus",problem:"",data:null,conf:{},done:{},busy:false,cool:0,ui:{badge:null,note:"srcNote",label:null}};
   el("problem").value=""; el("aBody").hidden=true; el("pBody").hidden=true;
-  el("wait").className="wait"; el("badge").className="badge"; el("cmp").hidden=true; CMPS={baked:null,live:null};
-  el("aEmpty").hidden=false; el("pEmpty").hidden=false; el("badge").textContent="";
-  el("srcNote").textContent="Two sources on this page: 48 pre-generated cases baked in (instant, offline) and one optional live model you start yourself.";
-  chips(); gate();
+  el("wait").className="wait"; el("cmp").hidden=true; CMPS={baked:null,live:null};
+  el("aEmpty").hidden=false; el("pEmpty").hidden=false;
+  setBadge(null,"srcNote");
+  chips(); applyLang();
 };
 
-chips(); presets(); gate();
+chips(); presets(); applyLang();
 
 /* shareable link: ?course=Linear%20Algebra&q=... renders a filled example on load */
 (function(){
